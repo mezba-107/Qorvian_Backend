@@ -72,10 +72,22 @@ async function ensureSeed() {
     });
     for (const p of untagged) {
       const hit = DEFAULT_CATEGORIES.find((c) => c.match.test(p.name));
-      if (hit) await Product.updateOne({ _id: p._id }, { category: hit.name });
+      if (hit)
+        await Product.updateOne(
+          { _id: p._id },
+          { category: hit.name, categories: [hit.name] },
+        );
     }
     console.log("Seeded default categories");
   }
+
+  // Older products only have the single `category` field — copy it into the
+  // new `categories` list. Safe to run on every start (only touches products
+  // that don't have the list yet).
+  await Product.updateMany(
+    { category: { $nin: ["", null] }, categories: { $exists: false } },
+    [{ $set: { categories: ["$category"] } }],
+  );
 
   const productCount = await Product.countDocuments();
   if (productCount === 0) {

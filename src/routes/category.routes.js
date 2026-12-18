@@ -63,6 +63,11 @@ router.put(
     await category.save();
     if (oldName !== name) {
       await Product.updateMany({ category: oldName }, { category: name });
+      await Product.updateMany(
+        { categories: oldName },
+        { $set: { "categories.$[c]": name } },
+        { arrayFilters: [{ c: oldName }] },
+      );
     }
     res.json(category);
   }),
@@ -76,7 +81,15 @@ router.delete(
   ah(async (req, res) => {
     const category = await Category.findByIdAndDelete(req.params.id);
     if (!category) return res.status(404).json({ message: "Category not found" });
-    await Product.updateMany({ category: category.name }, { category: "" });
+    // Remove it from every product's list, then repoint the primary
+    // `category` at whatever is left (or "" if nothing is).
+    await Product.updateMany(
+      { categories: category.name },
+      { $pull: { categories: category.name } },
+    );
+    await Product.updateMany({ category: category.name }, [
+      { $set: { category: { $ifNull: [{ $arrayElemAt: ["$categories", 0] }, ""] } } },
+    ]);
     res.json({ deleted: true });
   }),
 );

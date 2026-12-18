@@ -4,7 +4,8 @@ const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     brand: { type: String, default: "", trim: true }, // optional
-    category: { type: String, default: "", trim: true }, // matches a Category name; drives the storefront filter
+    category: { type: String, default: "", trim: true }, // primary category (= categories[0]); kept for older code/data
+    categories: { type: [String], default: [] }, // every Category name this product belongs to; drives the storefront filter
     price: { type: Number, required: true, min: 0 },
     oldPrice: { type: Number, default: null },
     discount: { type: Number, default: 0 }, // percentage, 0 = no sale badge
@@ -40,6 +41,7 @@ productSchema.methods.toPublicJSON = function () {
 // "Offers" discount filter, and newest-first sorting.
 productSchema.index({ brand: 1 });
 productSchema.index({ category: 1 });
+productSchema.index({ categories: 1 });
 productSchema.index({ discount: 1 });
 productSchema.index({ createdAt: -1 });
 

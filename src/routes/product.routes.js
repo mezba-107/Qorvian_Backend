@@ -8,6 +8,21 @@ const { normalizePricing } = require("../utils/pricing");
 
 const router = express.Router();
 
+// A product can sit in several categories. `categories` is the full list and
+// `category` stays as the first one so older data/code keeps working.
+function normalizeCategories(body) {
+  if (body.categories === undefined && body.category === undefined) return body;
+  let list = Array.isArray(body.categories)
+    ? body.categories
+    : body.category
+      ? [body.category]
+      : [];
+  list = [
+    ...new Set(list.map((c) => String(c || "").trim()).filter(Boolean)),
+  ].slice(0, 20);
+  return { ...body, categories: list, category: list[0] || "" };
+}
+
 // Public: list products (storefront collection/search page).
 // Supports ?category=Smartphones, ?brand=Nova and ?discount=1 (offers-only) like the frontend
 // filter, plus ?page/&limit for pagination on larger catalogs.
@@ -17,7 +32,10 @@ router.get(
     const query = {};
     if (req.query.brand && req.query.brand !== "all") query.brand = req.query.brand;
     if (req.query.category && req.query.category !== "all")
-      query.category = req.query.category;
+      query.$or = [
+        { categories: req.query.category },
+        { category: req.query.category }, // products saved before multi-category
+      ];
     if (req.query.discount === "1") query.discount = { $gt: 0 };
 
     const page = Math.max(1, Number(req.query.page) || 1);
@@ -54,7 +72,9 @@ router.post(
   "/",
   requireAdmin,
   ah(async (req, res) => {
-    const product = await Product.create(normalizePricing(pickFields(Product, req.body)));
+    const product = await Product.create(
+      normalizePricing(normalizeCategories(pickFields(Product, req.body))),
+    );
     res.status(201).json(product);
   }),
 );
@@ -67,10 +87,14 @@ router.put(
     const before = await Product.findById(req.params.id);
     if (!before) return res.status(404).json({ message: "Product not found" });
 
-    const product = await Product.findByIdAndUpdate(req.params.id, normalizePricing(pickFields(Product, req.body)), {
-      new: true,
-      runValidators: true,
-    });
+    const product = await Product.findByIdAndUpdate(
+      req.params.id,
+      normalizePricing(normalizeCategories(pickFields(Product, req.body))),
+      {
+        new: true,
+        runValidators: true,
+      },
+    );
     if (!product) return res.status(404).json({ message: "Product not found" });
 
     // Clean up any old images this update swapped out — otherwise every
