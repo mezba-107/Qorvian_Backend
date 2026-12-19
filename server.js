@@ -26,9 +26,12 @@ const offerTimerRoutes = require("./src/routes/offerTimer.routes");
 const tickerRoutes = require("./src/routes/ticker.routes");
 const statsRoutes = require("./src/routes/stats.routes");
 const uploadRoutes = require("./src/routes/upload.routes");
+const novaRoutes = require("./src/routes/nova.routes");
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-  console.error("JWT_SECRET is missing or too short (use 32+ random characters). Refusing to start.");
+  console.error(
+    "JWT_SECRET is missing or too short (use 32+ random characters). Refusing to start.",
+  );
   process.exit(1);
 }
 
@@ -40,7 +43,8 @@ if (process.env.NODE_ENV === "production") {
   // Force HTTPS: anything that reached us over plain http is sent to https.
   app.use((req, res, next) => {
     const proto = req.headers["x-forwarded-proto"];
-    if (proto && proto !== "https") return res.redirect(308, `https://${req.headers.host}${req.originalUrl}`);
+    if (proto && proto !== "https")
+      return res.redirect(308, `https://${req.headers.host}${req.originalUrl}`);
     next();
   });
 }
@@ -96,6 +100,7 @@ app.use("/api/offer-timer", offerTimerRoutes);
 app.use("/api/ticker", tickerRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/nova", novaRoutes);
 
 app.use((req, res) => res.status(404).json({ message: "Not found" }));
 app.use(errorHandler);
