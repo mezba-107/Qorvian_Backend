@@ -23,9 +23,9 @@ const heroRoutes = require("./src/routes/hero.routes");
 const offerBannerRoutes = require("./src/routes/offerBanner.routes");
 const couponRoutes = require("./src/routes/coupon.routes");
 const offerTimerRoutes = require("./src/routes/offerTimer.routes");
+const tickerRoutes = require("./src/routes/ticker.routes");
 const statsRoutes = require("./src/routes/stats.routes");
 const uploadRoutes = require("./src/routes/upload.routes");
-const novaRoutes = require("./src/routes/nova.routes");
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   console.error("JWT_SECRET is missing or too short (use 32+ random characters). Refusing to start.");
@@ -93,9 +93,9 @@ app.use("/api/hero-slides", heroRoutes);
 app.use("/api/offer-banners", offerBannerRoutes);
 app.use("/api/coupons", couponRoutes);
 app.use("/api/offer-timer", offerTimerRoutes);
+app.use("/api/ticker", tickerRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/uploads", uploadRoutes);
-app.use("/api/nova", novaRoutes);
 
 app.use((req, res) => res.status(404).json({ message: "Not found" }));
 app.use(errorHandler);
